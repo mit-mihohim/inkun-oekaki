@@ -495,7 +495,9 @@ function renderTask(){const t=curTask(),el=$('#task');
   el.innerHTML=`<div class="tt"><span class="lv">レベル${t.lv} ${lv}</span><h2>おだい ${t.no}：${esc(t.n)}${done.has(t.id)?' ✓':''}</h2></div><p>${esc(t.tx)}</p>${hintOn?`<div class="hint">ヒント：${esc(t.hint)}</div>`:''}
   <div class="tbtns"><button data-t="hint">${hintOn?'ヒントを とじる':'ヒント'}</button><button data-t="ans">こたえを みる</button>${t.no>1?'<button data-t="prev">まえの おだい</button>':''}${t.no<TASKS.length?'<button data-t="next">つぎの おだい</button>':''}<button class="y" data-t="free">じゆうに つくる</button></div>`}
 function setTask(id){st.tid=id;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);drawGhost();resetSprite();
-  const t=curTask();say(t?'うすい せんが おてほんだよ。<b>きいろい まる</b>から スタート！':'じゆうに つくろう！ まんなかから スタートするよ。')}
+  sayStart('じゆうに つくろう！ まんなかから スタートするよ。')}
+// 始めの説明。お題13 は おてほんの線も丸も出ないので、べつの文にする
+function sayStart(free){const t=curTask();say(!t?free:t.id==='t13'?'じゆうに つくろう！ まんなかから スタートするよ。':'うすい せんが おてほんだよ。<b>きいろい まる</b>から スタート！')}
 let onModal=null;
 function modal(html,cb){$('#box').innerHTML=html;onModal=cb||null;$('#modal').classList.add('show')}
 function closeModal(){$('#modal').classList.remove('show');$('#box').innerHTML='';onModal=null}
@@ -548,7 +550,7 @@ function start(d){let s=d&&d.st?d.st:null;if(!s){try{s=JSON.parse(localStorage.g
   try{sndOn=localStorage.getItem(KS)!=='0'}catch(e){}
   if(d&&Number.isInteger(d.sel))sel=d.sel<prog().length?d.sel:null;
   renderPal();renderSpd();renderSnd();renderTask();renderProg();drawGhost();resetSprite();
-  const t=curTask();say(t?'うすい せんが おてほんだよ。<b>きいろい まる</b>から スタート！':'じゆうに つくろう！')}
+  sayStart('じゆうに つくろう！')}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({st,sel}));
 window.__ink={TASKS,trace,checkShape,checkAnim,poseOf,valid,P,SAMPLES,get st(){return st},prog,go,setTask,addBlock,edit:(ds)=>onEdit({target:{closest:()=>({dataset:ds})}}),get sel(){return sel},set sel(v){sel=v}};
