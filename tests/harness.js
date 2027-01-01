@@ -7,7 +7,7 @@ function el(id){return{id,dataset:{},hidden:false,disabled:false,innerHTML:'',te
  classList:{add(){},remove(){},toggle(){}},addEventListener(){},querySelectorAll(){return[]},querySelector(){return null},
  getContext(){return ctxStub},scrollIntoView(){},lastElementChild:null,width:800,height:800,toDataURL(){return 'data:x'}}}
 const els={};
-global.window=global;global.document={querySelector:s=>els[s]||(els[s]=el(s)),querySelectorAll:()=>[],createElement:()=>el('c'),addEventListener(){}};
+global.window=global;global.document={querySelector:s=>els[s]||(els[s]=el(s)),querySelectorAll:()=>[],createElement:()=>el('c'),addEventListener(){}};global.addEventListener=()=>{};
 global.localStorage={_:{},getItem(k){return this._[k]??null},setItem(k,v){this._[k]=String(v)}};
 global.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),1);
 global.AudioContext=undefined;

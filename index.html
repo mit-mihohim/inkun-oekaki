@@ -102,6 +102,10 @@ h1 small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px
 .work .wb{display:grid;grid-template-columns:1fr auto;gap:6px}
 .work button{height:44px;border-radius:10px;background:#2f74d0;color:#fff;font-weight:800;font-size:15px}
 .work button.x{background:#e2dccb;color:#a11;padding:0 10px}
+.sync{display:flex;gap:8px}
+.sync input{flex:1;height:48px;padding:0 12px;border:2px solid #d8cfb5;border-radius:12px;font:inherit;-webkit-user-select:text;user-select:text}
+.sync button{height:48px;padding:0 18px;border-radius:12px;background:#2f74d0;color:#fff;font-weight:800}
+.box .msg{min-height:1.5em;margin:8px 0}
 .photo img{width:100%;border-radius:12px;border:3px solid #eee;display:block;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
 /* iPad などの広い画面: ページをスクロールさせず、1画面に収める。
    下限は、欄がつぶれたり重なったりしない大きさを測って決めた。足りない大きさでは、上のスクロールする配置のままにする */
@@ -308,14 +312,19 @@ function trace(list,pose,max=20000,firstTick=false){const out=[],S=newState(pose
 function dseg(px,py,s){const dx=s.x2-s.x1,dy=s.y2-s.y1,L=dx*dx+dy*dy;let t=L?((px-s.x1)*dx+(py-s.y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-s.x1-t*dx,py-s.y1-t*dy)}
 function covers(a,b,tol=4){for(const s of a){const L=Math.hypot(s.x2-s.x1,s.y2-s.y1),n=Math.max(1,Math.ceil(L/4));
   for(let k=0;k<=n;k++){const px=s.x1+(s.x2-s.x1)*k/n,py=s.y1+(s.y2-s.y1)*k/n;let ok=false;for(const q of b){if(dseg(px,py,q)<=tol){ok=true;break}}if(!ok)return false}}return true}
-function checkShape(task,list){
+// 図形のお題の結果の種類（遊びの記録の r と同じ）。clear のほかは、WHY の文を画面に出す
+const WHY={noline:'まだ せんが かけて いないよ。ペンを おろして「まえへ」で かいてみよう。',
+  norep:'かたちは バッチリ！ こんどは「くりかえす」を つかって かいてみよう。',
+  extra:'おしい！ よけいな せんが あるみたい。うすい せんと くらべてみよう。',
+  short:'おしい！ まだ かけて いない ところが あるよ。かずや かくどを たしかめてみよう。'};
+function shapeResult(task,list){
   const lines=o=>o.filter(x=>x.k==='line');
   const tg=lines(trace(task.ans,task.pose)),me=lines(trace(list,task.pose,6000));
-  if(!me.length)return{ok:false,why:'まだ せんが かけて いないよ。ペンを おろして「まえへ」で かいてみよう。'};
+  if(!me.length)return'noline';
   const a=covers(tg,me),b=covers(me,tg);
-  if(a&&b){if(task.rep&&!list.some(x=>x.t==='rep'||x.t==='ever'))return{ok:false,why:'かたちは バッチリ！ こんどは「くりかえす」を つかって かいてみよう。'};return{ok:true}}
-  if(a)return{ok:false,why:'おしい！ よけいな せんが あるみたい。うすい せんと くらべてみよう。'};
-  return{ok:false,why:'おしい！ まだ かけて いない ところが あるよ。かずや かくどを たしかめてみよう。'}}
+  if(a&&b)return task.rep&&!list.some(x=>x.t==='rep'||x.t==='ever')?'norep':'clear';
+  return a?'extra':'short'}
+function checkShape(task,list){const r=shapeResult(task,list);return r==='clear'?{ok:true}:{ok:false,why:WHY[r]}}
 function checkAnim(task,list){const miss=task.need.filter(t=>!list.some(x=>x.t===t));return miss}
 
 function poseOf(task){if(task.ty==='anim')return{x:200,y:200,h:task.h||0};
@@ -437,6 +446,51 @@ function onEdit(e){const btn=e.target.closest('button');if(!btn||running)return;
   else if(ds.m){const j=sel+ +ds.m;if(j<0||j>=list.length)return;const c=list.slice();[c[sel],c[j]]=[c[j],c[sel]];if(!valid(c)){say('そこには うごかせないよ。');return}list.splice(0,list.length,...c);sel=j}
   sfx.tap();changed()}
 
+// ---------- play log ----------
+// 遊びの記録。端末にためて、設定コードを入れた端末からだけ受け口（gas/Code.gs）へ送る。
+// 失敗しても遊びは止めず、画面にも出さない。項目の意味は README の「遊びの記録」
+const KO='inkun-outbox-v1',KC='inkun-sync-v1',KI='inkun-device-v1'; // 送信待ち、設定コード、端末の番号
+const SYNC_CODE=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/;
+const OUTBOX_MAX=3000,SEND_MAX=50,SEND_TIMEOUT=30000;
+let tries=0; // 今のお題を選んでからの「じっこう」の回数
+const SIGN={fwd:'F',rt:'R',lt:'L',home:'H',col:'C',wid:'W',pu:'U',pd:'D',stamp:'S',rep:'[',ever:'{',end:']',wait:'T',clr:'X'};
+const progText=list=>list.map(b=>SIGN[b.t]+(b.t==='stamp'?b.v+':'+b.s:b.v===undefined?'':fmt(b.v))).join(' ');
+function nowText(){const d=new Date(),z=n=>String(n).padStart(2,'0');
+  return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`}
+function randomId(){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  return[...b].map(v=>v.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')}
+let device=null;
+function deviceId(){if(device)return device;
+  try{device=localStorage.getItem(KI)}catch(e){}
+  if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(device||'')){device=randomId();try{localStorage.setItem(KI,device)}catch(e){}}
+  return device}
+function parseSync(code){const m=SYNC_CODE.exec((code||'').trim());return m&&{url:m[1],token:m[2]}}
+function readSync(){try{return parseSync(localStorage.getItem(KC))}catch(e){return null}}
+function readOutbox(){try{const v=JSON.parse(localStorage.getItem(KO));return Array.isArray(v)?v.filter(r=>r&&typeof r.id==='string'):[]}catch(e){return[]}}
+function writeOutbox(l){localStorage.setItem(KO,JSON.stringify(l));const el=$('#recN');if(el)el.textContent=l.length}
+function addLog(rec){try{writeOutbox([...readOutbox(),{v:1,t:nowText(),...rec,id:randomId(),device:deviceId()}].slice(-OUTBOX_MAX))}catch(e){}
+  sendLog()}
+// 古い順に SEND_MAX 件を送り、受け口が受け取った分を消す。1件でも消せたら true
+async function sendBatch(){const sync=readSync();if(!sync)return false;
+  const records=readOutbox().slice(0,SEND_MAX);if(!records.length)return false;
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),SEND_TIMEOUT);
+  try{const res=await fetch(sync.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',signal:ctl.signal,body:JSON.stringify({token:sync.token,records})});
+    const ans=res.ok?await res.json():null;if(!ans||ans.ok!==true)return false;
+    const got=new Set([ans.saved,ans.rejected].filter(Array.isArray).flat()),sent=new Set(records.map(r=>r.id).filter(id=>got.has(id)));
+    // 送っているあいだに増えた分を消さないよう、読み直してから消す
+    if(sent.size)writeOutbox(readOutbox().filter(r=>!sent.has(r.id)));
+    return sent.size>0}
+  catch(e){return false}finally{clearTimeout(timer)}}
+let sending=false,sendAgain=false;
+async function sendLog(){if(sending){sendAgain=true;return}
+  sending=true;
+  // 空になるまで続ける。失敗したときと、1件も減らなかったときは止める（送り続けないため）
+  while(await sendBatch());
+  sending=false;
+  // 送信中にきたきっかけの分。失敗で止まったあとでも、もう1回だけ送る
+  if(sendAgain){sendAgain=false;sendLog()}}
+window.addEventListener('online',sendLog);
+
 // ---------- running ----------
 const frame=()=>new Promise(r=>requestAnimationFrame(r));
 const sleep=ms=>new Promise(r=>{const t0=performance.now();(function f(){if(stopReq||performance.now()-t0>=ms)r();else requestAnimationFrame(f)})()});
@@ -445,6 +499,7 @@ function setRunning(on){running=on;$('#bGo').disabled=on;$('#bStop').disabled=!o
 async function go(){if(running)return;const list=prog(),task=curTask(),tid0=st.tid;
   if(!list.length){say('まず したの ブロックを タップして ならべよう。');sfx.oops();return}
   if(!valid(list)){say('くりかえすの かたちが へんだよ。');return}
+  const rec={k:'run',q:task?task.no:0,n:list.length,try:++tries,p:progText(list)},log=r=>addLog({...rec,r});
   setRunning(true);stopReq=false;animOk=false;wipe(px);drew=false;sfx.go();
   const p=pose(),S=newState(p);spr.x=p.x;spr.y=p.y;spr.h=p.h;spr.S=S;drawSprite();
   say('インくんが かいているよ…');
@@ -463,16 +518,19 @@ async function go(){if(running)return;const list=prog(),task=curTask(),tid0=st.t
     else if(o.k==='wait'){drawSprite();await sleep(o.s*1000)}
     else if(o.k==='set'){if(!fast)await sleep(sp.pause)}
     else if(o.k==='tick'){ticks++;drawSprite();await frame();
-      if(task&&task.ty==='anim'&&ticks===3&&!animOk){const miss=checkAnim(task,list);if(!miss.length&&drew){animOk=true;win(task,true)}}}
+      if(task&&task.ty==='anim'&&ticks===3&&!animOk){const miss=checkAnim(task,list);if(!miss.length&&drew){animOk=true;log('clear');win(task,true)}}}
     if(fast&&n%400===0){drawSprite();await frame()}
     if(o.f&&(o.k==='tick'||o.k==='wait'))hl(null);
     if(n>200000&&!hasEver)break}
   }finally{drawSprite();hl(null);setRunning(false)}
+  // アニメのクリアは、上で書いてある
+  const anim=task&&task.ty==='anim',res=anim?'noanim':stopReq?'stop':task?shapeResult(task,list):'done';
+  if(!animOk)log(res);
   if(st.tid!==tid0)return;
   if(stopReq){say(animOk?'とまったよ。アニメ、かんせい！':'とまったよ。');
-    if(task&&task.ty==='anim'&&!animOk)animHint(task,list);return}
+    if(anim&&!animOk)animHint(task,list);return}
   if(!task){say(drew?'できた！ 「さくひんに ほぞん」で のこせるよ。':'おわったよ。ペンを おろして「まえへ」で せんが かけるよ。');return}
-  if(task.ty==='shape'){const r=checkShape(task,list);if(r.ok)win(task);else{say(esc(r.why));sfx.oops()}}
+  if(!anim){if(res==='clear')win(task);else{say(esc(WHY[res]));sfx.oops()}}
   else animHint(task,list)}
 const NM={ever:'ずっと くりかえす',clr:'えを けす',wait:'まつ',stamp:'スタンプ',home:'スタートに もどる'};
 function animHint(task,list){const miss=checkAnim(task,list);if(miss.length)say('アニメに するには「'+miss.map(m=>NM[m]).join('」「')+'」を つかってみよう。');else say('「ずっと くりかえす」で うごかしてみよう。')}
@@ -494,7 +552,7 @@ function renderTask(){const t=curTask(),el=$('#task');
   const lv=['','はじめて','もようづくり','アニメ'][t.lv];
   el.innerHTML=`<div class="tt"><span class="lv">レベル${t.lv} ${lv}</span><h2>おだい ${t.no}：${esc(t.n)}${done.has(t.id)?' ✓':''}</h2></div><p>${esc(t.tx)}</p>${hintOn?`<div class="hint">ヒント：${esc(t.hint)}</div>`:''}
   <div class="tbtns"><button data-t="hint">${hintOn?'ヒントを とじる':'ヒント'}</button><button data-t="ans">こたえを みる</button>${t.no>1?'<button data-t="prev">まえの おだい</button>':''}${t.no<TASKS.length?'<button data-t="next">つぎの おだい</button>':''}<button class="y" data-t="free">じゆうに つくる</button></div>`}
-function setTask(id){st.tid=id;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);drawGhost();resetSprite();
+function setTask(id){st.tid=id;tries=0;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);drawGhost();resetSprite();
   sayStart('じゆうに つくろう！ まんなかから スタートするよ。')}
 // 始めの説明。お題13 は おてほんの線も丸も出ないので、べつの文にする
 function sayStart(free){const t=curTask();say(!t?free:t.id==='t13'?'じゆうに つくろう！ まんなかから スタートするよ。':'うすい せんが おてほんだよ。<b>きいろい まる</b>から スタート！')}
@@ -510,12 +568,24 @@ function composite(size){const c=document.createElement('canvas');c.width=c.heig
 function worksModal(){const w=getWorks();let h='<h3>さくひん</h3>';
   h+=w.length?`<div class="works">${w.map((x,k)=>`<div class="work"><img alt="さくひん ${k+1}" src="${esc(x.thumb)}"><div class="wb"><button data-a="open" data-k="${k}">ひらく</button><button class="x" data-a="del" data-k="${k}">けす</button></div></div>`).join('')}</div>`:'<p>まだ ほぞんした さくひんは ないよ。かいたら「さくひんに ほぞん」を おしてね。</p>';
   h+=`<h3 style="font-size:20px;margin-top:10px">おてほん</h3><div class="tl"><div class="g">${SAMPLES.map((s,k)=>`<button data-a="sample" data-k="${k}">${esc(s.n)}</button>`).join('')}</div></div>`;
-  h+=`<p style="font-size:14px;font-weight:500">さくひんは この タブレットの なかに のこるよ。</p><div class="btns"><button data-a="close">とじる</button></div>`;
+  h+=`<p style="font-size:14px;font-weight:500">さくひんは この タブレットの なかに のこるよ。</p><div class="btns"><button data-a="close">とじる</button><button data-a="rec">きろく</button></div>`;
   modal(h,(a,b)=>{const k=+b.dataset.k;
-    if(a==='open'){const x=getWorks()[k];if(!x)return;loadFree(x.prog.map(b=>({...b})))}
+    if(a==='rec')recModal();
+    else if(a==='open'){const x=getWorks()[k];if(!x)return;loadFree(x.prog.map(b=>({...b})))}
     else if(a==='sample')loadFree(SAMPLES[k].prog())
     else if(a==='del'){modal('<h3>けしても いい？</h3><p>この さくひんは もどせないよ。</p><div class="btns"><button class="main" data-a="yes">けす</button><button data-a="close">やめる</button></div>',a2=>{if(a2==='yes'){const ww=getWorks();ww.splice(k,1);setWorks(ww)}worksModal()})}})}
-function loadFree(list){st.tid=null;st.progs.free=list;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);wipe(gx);resetSprite();go()}
+// 記録を送る設定の画面。コードの中身は画面に出さない
+function recModal(msg=''){
+  modal(`<h3>きろく</h3><p>「じっこう」した けっかと ならべた ブロック、ヒントや こたえを みたことを、ゲームを よくするために あつめるよ。なまえや ばしょは あつめないよ。「せってい」を した タブレットからだけ おくるよ。</p>
+  <p>おくるのを まっている きろく：<b id="recN">${readOutbox().length}</b>けん<br>おくる せってい：<b>${readSync()?'せってい ずみ':'まだ'}</b></p>
+  <div class="sync"><input id="recCode" type="password" autocomplete="off" aria-label="せってい コード" placeholder="せってい コード"><button data-a="save">ほぞん</button></div>
+  <p class="msg" role="status">${msg}</p><div class="btns"><button data-a="close">とじる</button></div>`,a=>{if(a==='save')saveSync(code.value)});
+  const code=$('#recCode')}
+function saveSync(code){
+  if(!parseSync(code))return recModal('コードの かたちが ちがうよ。もういちど はりつけてね。');
+  try{localStorage.setItem(KC,code.trim())}catch(e){return recModal('ほぞん できなかったよ。')}
+  recModal('ほぞん したよ。');sendLog()}
+function loadFree(list){st.tid=null;tries=0;st.progs.free=list;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);wipe(gx);resetSprite();go()}
 
 // ---------- events ----------
 $('#pal').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addBlock(b.dataset.add)});
@@ -531,11 +601,11 @@ $('#bTasks').addEventListener('click',taskList);
 $('#bWorks').addEventListener('click',worksModal);
 $('#task').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||running)return;const a=b.dataset.t,t=curTask();
   if(a==='tasks')taskList();
-  else if(a==='hint'){hintOn=!hintOn;renderTask()}
+  else if(a==='hint'){hintOn=!hintOn;if(hintOn)addLog({k:'hint',q:t.no,try:tries});renderTask()}
   else if(a==='free')setTask(null);
   else if(a==='next')setTask(TASKS[t.no].id);
   else if(a==='prev')setTask(TASKS[t.no-2].id);
-  else if(a==='ans')modal('<h3>こたえを みる？</h3><p>いまの プログラムは こたえに かわるよ。</p><div class="btns"><button class="main" data-a="yes">みる</button><button data-a="close">やめる</button></div>',x=>{if(x==='yes'){st.progs[t.id]=t.ans.map(b=>({...b}));sel=null;changed();go()}})});
+  else if(a==='ans')modal('<h3>こたえを みる？</h3><p>いまの プログラムは こたえに かわるよ。</p><div class="btns"><button class="main" data-a="yes">みる</button><button data-a="close">やめる</button></div>',x=>{if(x==='yes'){addLog({k:'ans',q:t.no,try:tries});st.progs[t.id]=t.ans.map(b=>({...b}));sel=null;changed();go()}})});
 $('#bClearProg').addEventListener('click',()=>{if(!prog().length)return;modal('<h3>プログラムを ぜんぶ けす？</h3><div class="btns"><button class="main" data-a="yes">ぜんぶ けす</button><button data-a="close">やめる</button></div>',a=>{if(a==='yes'){st.progs[key()]=[];sel=null;changed();wipe(px);resetSprite()}})});
 $('#bSave').addEventListener('click',()=>{if(!drew){say('まだ えが ないよ。「じっこう」して かいてから ほぞんしよう。');return}
   const w=getWorks();const item={prog:prog().map(b=>({...b})),thumb:composite(200).toDataURL('image/jpeg',.8),t:Date.now()};w.unshift(item);if(w.length>30)w.length=30;
@@ -550,7 +620,7 @@ function start(d){let s=d&&d.st?d.st:null;if(!s){try{s=JSON.parse(localStorage.g
   try{sndOn=localStorage.getItem(KS)!=='0'}catch(e){}
   if(d&&Number.isInteger(d.sel))sel=d.sel<prog().length?d.sel:null;
   renderPal();renderSpd();renderSnd();renderTask();renderProg();drawGhost();resetSprite();
-  sayStart('じゆうに つくろう！')}
+  sayStart('じゆうに つくろう！');sendLog()}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({st,sel}));
 window.__ink={TASKS,trace,checkShape,checkAnim,poseOf,valid,P,SAMPLES,get st(){return st},prog,go,setTask,addBlock,edit:(ds)=>onEdit({target:{closest:()=>({dataset:ds})}}),get sel(){return sel},set sel(v){sel=v}};
