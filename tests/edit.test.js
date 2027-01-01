@@ -1,0 +1,14 @@
+const {I,els}=require('./harness.js');
+I.setTask(null); I.st.progs.free=[];
+I.addBlock('fwd'); I.addBlock('rep'); I.addBlock('fwd'); I.addBlock('rt');
+const show=()=>I.prog().map(b=>b.t+(b.v!==undefined?':'+b.v:'')).join(' ');
+console.log('1',show(),'sel',I.sel);
+I.edit({v:'144'}); console.log('2',show());
+I.edit({pm:'1'}); console.log('3',show());
+I.sel=4; I.addBlock('stamp'); console.log('4 after end',show());
+I.sel=1; I.edit({m:'-1'}); console.log('5 move rep up',show(),I.sel);
+I.sel=1; I.edit({m:'1'}); console.log('6 move rep down (should stay)',show(),els['#say'].innerHTML);
+I.sel=0; I.edit({x:'1'}); console.log('7 delete rep pair',show(),'sel',I.sel);
+I.sel=null; I.addBlock('col'); I.addBlock('col'); console.log('8 cols',show());
+I.sel=I.prog().length-1; I.edit({c:'11'}); console.log('9',show());
+I.sel=0; I.edit({pm:'-1'}); for(let k=0;k<100;k++)I.edit({pm:'-1'}); console.log('10 clamp',show());
