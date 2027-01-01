@@ -259,17 +259,43 @@ function P(src){const out=[];(function walk(a){for(const x of a){const [t,...r]=
   else out.push(r.length?{t,v:r[0]}:{t});}})(src);return out}
 const CI=n=>COLORS.findIndex(c=>c[0]===n);
 
+// お題1〜10 は、問題（p）を毎回変える。base は元の固定の問題、vary は変える範囲、fits は組み合わせの条件。
+// 答え・説明・ヒントは make が p から作り、うすい線と判定は答えから作る
+// p の中身: a・b＝長さ、n＝数（角・段・山・回す回数）、s＝中の形の角の数、d＝まがる向き
+const tens=(lo,hi)=>Array.from({length:(hi-lo)/10+1},(_,k)=>lo+k*10);
+const LR=['rt','lt'],flip=d=>d==='rt'?'lt':'rt',side=d=>d==='rt'?'みぎ':'ひだり';
+const POLY={5:['ごかっけい',60,150],6:['ろっかくけい',50,150],8:['はっかくけい',50,110],12:['じゅうにかくけい',30,80]};
 const TASKS=[
- {id:'t1',lv:1,n:'まっすぐな せん',ty:'shape',ans:P([['fwd',100]]),tx:'「まえへ すすむ」を タップして、うすい せんの うえを かこう。',hint:'すすむ かずを 100に してみよう。ブロックを タップすると かずを かえられるよ。'},
- {id:'t2',lv:1,n:'かどを まがる',ty:'shape',ans:P([['fwd',100],['rt',90],['fwd',100]]),tx:'まっすぐ かいて、みぎに まがって、また まっすぐ。',hint:'「みぎへ まがる」を 90どに すると、かどが できるよ。'},
- {id:'t3',lv:1,n:'しかく',ty:'shape',ans:P([['fwd',100],['rt',90],['fwd',100],['rt',90],['fwd',100],['rt',90],['fwd',100],['rt',90]]),tx:'まえへ と まがる を ならべて、しかくを かこう。',hint:'「まえへ 100」と「みぎへ 90ど」を 4かい ならべよう。'},
- {id:'t4',lv:1,n:'くりかえすで しかく',ty:'shape',rep:1,ans:P([['rep',4,[['fwd',100],['rt',90]]]]),tx:'おなじ しかくを「くりかえす」で みじかく かこう。',hint:'「くりかえす」を おすと「ここまで」も でるよ。その あいだに「まえへ」と「まがる」を いれて、4かいに しよう。'},
- {id:'t5',lv:1,n:'さんかく',ty:'shape',ans:P([['rep',3,[['fwd',120],['rt',120]]]]),tx:'さんかくを かこう。いっぺんは 120。',hint:'さんかくは 120ど まがるよ。3かい くりかえそう。'},
- {id:'t6',lv:2,n:'ほし',ty:'shape',ans:P([['rep',5,[['fwd',150],['rt',144]]]]),tx:'ほしを かこう。いっぺんは 150。',hint:'ほしの ひみつは 144ど。5かい くりかえすよ。'},
- {id:'t7',lv:2,n:'ろっかくけい',ty:'shape',ans:P([['rep',6,[['fwd',70],['rt',60]]]]),tx:'かどが 6こ ある かたちを かこう。いっぺんは 70。',hint:'ぐるっと 1しゅう まがると ぜんぶで 360ど。それを 6で わると？'},
- {id:'t8',lv:2,n:'かいだん',ty:'shape',ans:P([['rep',4,[['fwd',40],['rt',90],['fwd',40],['lt',90]]]]),tx:'うえに のぼる かいだんを かこう。1だんは 40。',hint:'みぎへ 90ど と ひだりへ 90ど を こうごに まがるよ。'},
- {id:'t9',lv:2,n:'きらきら かんむり',ty:'shape',h:90,ans:P([['col',CI('ゴールド')],['wid',8],['rep',3,[['lt',45],['fwd',50],['stamp','star',22],['rt',90],['fwd',50],['lt',45]]]]),tx:'ギザギザの かんむりを かこう。とがった ところに ほしの スタンプも おいてみよう。インくんは みぎを むいて スタートするよ。',hint:'ひだりへ 45ど → まえへ 50 → みぎへ 90ど → まえへ 50 → ひだりへ 45ど を 3かい。'},
- {id:'t10',lv:2,n:'はなの もよう',ty:'shape',rep:1,ans:P([['rep',12,[['rep',4,[['fwd',70],['rt',90]]],['rt',30]]]]),tx:'しかくを すこしずつ まわして、はなの もようを かこう。くりかえすの なかに くりかえすを いれるよ。',hint:'しかく（まえへ 70、みぎへ 90どを 4かい）を かいたら、みぎへ 30ど。それを 12かい。'},
+ {id:'t1',lv:1,n:'まっすぐな せん',ty:'shape',base:{a:100},vary:{a:tens(50,150)},make:({a})=>({ans:P([['fwd',a]]),
+  tx:`「まえへ すすむ」を タップして、うすい せんの うえを かこう。ながさは ${a}。`,
+  hint:`すすむ かずを ${a}に してみよう。ブロックを タップすると かずを かえられるよ。`})},
+ {id:'t2',lv:1,n:'かどを まがる',ty:'shape',base:{a:100,b:100,d:'rt'},vary:{a:tens(50,150),b:tens(50,150),d:LR},make:({a,b,d})=>({ans:P([['fwd',a],[d,90],['fwd',b]]),
+  tx:`まっすぐ ${a} かいて、${side(d)}に まがって、また まっすぐ ${b}。`,
+  hint:`「${side(d)}へ まがる」を 90どに すると、かどが できるよ。`})},
+ {id:'t3',lv:1,n:'しかく',ty:'shape',base:{a:100,d:'rt'},vary:{a:tens(50,150),d:LR},make:({a,d})=>({ans:P([1,2,3,4].flatMap(()=>[['fwd',a],[d,90]])),
+  tx:`まえへ と まがる を ならべて、しかくを かこう。いっぺんは ${a}。${side(d)}に まがるよ。`,
+  hint:`「まえへ ${a}」と「${side(d)}へ 90ど」を 4かい ならべよう。`})},
+ {id:'t4',lv:1,n:'くりかえすで しかく',ty:'shape',rep:1,base:{a:100,d:'rt'},vary:{a:tens(50,150),d:LR},make:({a,d})=>({ans:P([['rep',4,[['fwd',a],[d,90]]]]),
+  tx:`しかくを「くりかえす」で みじかく かこう。いっぺんは ${a}。${side(d)}に まがるよ。`,
+  hint:'「くりかえす」を おすと「ここまで」も でるよ。その あいだに「まえへ」と「まがる」を いれて、4かいに しよう。'})},
+ {id:'t5',lv:1,n:'さんかく',ty:'shape',base:{a:120,d:'rt'},vary:{a:tens(80,180),d:LR},make:({a,d})=>({ans:P([['rep',3,[['fwd',a],[d,120]]]]),
+  tx:`さんかくを かこう。いっぺんは ${a}。${side(d)}に まがるよ。`,
+  hint:'さんかくは 120ど まがるよ。3かい くりかえそう。'})},
+ {id:'t6',lv:2,n:'ほし',ty:'shape',base:{a:150,d:'rt'},vary:{a:tens(100,200),d:LR},make:({a,d})=>({ans:P([['rep',5,[['fwd',a],[d,144]]]]),
+  tx:`とがった ところが 5つ ある ほしを かこう。いっぺんは ${a}。${side(d)}に まがるよ。`,
+  hint:'ほしの ひみつは 144ど。5かい くりかえすよ。'})},
+ {id:'t7',lv:2,n:'たかくけい',ty:'shape',base:{n:6,a:70,d:'rt'},vary:{n:[5,6,8,12],a:tens(30,150),d:LR},fits:({n,a})=>a>=POLY[n][1]&&a<=POLY[n][2],make:({n,a,d})=>({n:POLY[n][0],ans:P([['rep',n,[['fwd',a],[d,360/n]]]]),
+  tx:`かどが ${n}こ ある かたちを かこう。いっぺんは ${a}。${side(d)}に まがるよ。`,
+  hint:`ぐるっと 1しゅう まがると ぜんぶで 360ど。それを ${n}で わると？`})},
+ {id:'t8',lv:2,n:'かいだん',ty:'shape',base:{n:4,a:40,d:'rt'},vary:{n:[3,4,5,6],a:tens(20,60),d:LR},fits:({n,a})=>n*a<=300,make:({n,a,d})=>({ans:P([['rep',n,[['fwd',a],[d,90],['fwd',a],[flip(d),90]]]]),
+  tx:`${side(d)}うえに のぼる かいだんを かこう。1だんは ${a}で、ぜんぶで ${n}だん。`,
+  hint:`${side(d)}へ 90ど と ${side(flip(d))}へ 90ど を こうごに まがるよ。`})},
+ {id:'t9',lv:2,n:'きらきら かんむり',ty:'shape',h:90,base:{n:3,a:50},vary:{n:[2,3,4],a:tens(30,70)},fits:({n,a})=>n*a<=210,make:({n,a})=>({ans:P([['col',CI('ゴールド')],['wid',8],['rep',n,[['lt',45],['fwd',a],['stamp','star',22],['rt',90],['fwd',a],['lt',45]]]]),
+  tx:`やまが ${n}つの かんむりを かこう。いっぺんは ${a}。とがった ところに ほしの スタンプも おこう。インくんは みぎむきで スタートするよ。`,
+  hint:`ひだりへ 45ど → まえへ ${a} → みぎへ 90ど → まえへ ${a} → ひだりへ 45ど を ${n}かい。`})},
+ {id:'t10',lv:2,n:'はなの もよう',ty:'shape',rep:1,base:{s:4,a:70,n:12,d:'rt'},vary:{s:[3,4],a:tens(50,100),n:[6,8,12],d:LR},make:({s,a,n,d})=>({ans:P([['rep',n,[['rep',s,[['fwd',a],[d,360/s]]],[d,360/n]]]]),
+  tx:`${s===3?'さんかく':'しかく'}を ${side(d)}に ${n}かい まわして、はなの もようを かこう。いっぺんは ${a}。くりかえすの なかに くりかえすを いれるよ。`,
+  hint:`${s===3?'さんかく':'しかく'}（まえへ ${a}、${side(d)}へ ${360/s}どを ${s}かい）→ ${side(d)}へ ${360/n}ど を ${n}かい。`})},
  {id:'t11',lv:3,n:'くるくる まわる ほし',ty:'anim',need:['ever','clr','wait'],ans:P([['col',CI('むらさき')],['wid',6],['ever',[['clr'],['rep',5,[['fwd',120],['rt',144]]],['rt',10],['wait',.1]]]]),tx:'「ずっと くりかえす」の なかで、えを けす → ほしを かく → すこし まがる → まつ。これで ほしが まわる アニメに なるよ！',hint:'ずっと くりかえす の なかに「えを けす」「ほし（5かい くりかえす）」「みぎへ 10ど」「0.1びょう まつ」。'},
  {id:'t12',lv:3,n:'まわる ハート',ty:'anim',need:['ever','clr','wait','stamp','home'],ans:P([['col',CI('ピンク')],['pu'],['ever',[['clr'],['fwd',120],['stamp','heart',36],['home'],['rt',10],['wait',.05]]]]),tx:'ハートの スタンプが、まんなかの まわりを ぐるぐる まわる アニメを つくろう。せんは かかないので ペンを あげておこう。',hint:'ペンを あげる → ずっと くりかえす の なかで「えを けす」「まえへ 120」「ハート」「スタートに もどる」「みぎへ 10ど」「まつ」。'},
  {id:'t13',lv:3,n:'じぶんだけの アニメ',ty:'anim',need:['ever','wait'],ans:P([['wid',8],['col',CI('にじいろ')],['ever',[['rep',4,[['fwd',80],['rt',90]]],['rt',15],['wait',.05]]]]),tx:'「ずっと くりかえす」と「まつ」を つかって、じぶんだけの うごく えを つくろう。にじいろや スタンプも つかってみてね。',hint:'たとえば、にじいろで しかくを かいて、15ど まがって、まつ。を ずっと くりかえすと…？'}
@@ -332,7 +358,16 @@ function poseOf(task){if(task.ty==='anim')return{x:200,y:200,h:task.h||0};
   const add=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
   ops.forEach(o=>{if(o.k==='line'||o.k==='move'){add(o.x1,o.y1);add(o.x2,o.y2)}if(o.k==='stamp')add(o.x,o.y-o.s/2)});
   return{x:Math.round(200-(x0+x1)/2),y:Math.round(200-(y0+y1)/2),h:task.h||0}}
-TASKS.forEach((t,k)=>{t.pose=poseOf(t);t.no=k+1});
+// 問題 p を入れたお題。お題11〜13 は問題が1つだけなので、そのまま返す
+function fill(t,p){if(!t.make)return t;const q={...t,...t.make(p),prob:p};q.pose=poseOf(q);return q}
+// 範囲の中の、全部の問題
+function variants(t){const all=Object.entries(t.vary).reduce((ps,[k,vs])=>ps.flatMap(p=>vs.map(v=>({...p,[k]:v}))),[{}]);return t.fits?all.filter(t.fits):all}
+const same=(t,p,q)=>Object.keys(t.vary).every(k=>p[k]===q[k]);
+const isProblem=(t,p)=>Boolean(p)&&typeof p==='object'&&variants(t).some(q=>same(t,p,q));
+// 新しい問題を1つ選ぶ。直前の問題 prev とは違うものにする。rnd は 0以上1未満の乱数
+function generate(t,prev,rnd=Math.random){const ps=variants(t).filter(p=>!prev||!same(t,p,prev));return ps[Math.floor(rnd()*ps.length)]}
+// TASKS には、元の固定の問題の答えと説明を入れておく。画面に出すのは curTask() の問題
+TASKS.forEach((t,k)=>{t.no=k+1;if(t.make)Object.assign(t,{...t.make(t.base),n:t.n});t.pose=poseOf(t)});
 const FREE={x:200,y:200,h:0};
 
 // ---------- drawing ----------
@@ -376,15 +411,22 @@ const sfx={tap:()=>tone(660,.07),go:()=>{tone(523,.1);tone(784,.12,.08)},pop:()=
 
 // ---------- state ----------
 const KEY='inkun-state-v1',KW='inkun-works-v1',KD='inkun-done-v1',KS='inkun-snd';
-let st={progs:{},tid:'t1',speed:1},sel=null,running=false,stopReq=false,drew=false,animOk=false;
+let st={progs:{},tid:'t1',speed:1,probs:{}},sel=null,running=false,stopReq=false,drew=false,animOk=false;
 let done=new Set();
-const curTask=()=>TASKS.find(t=>t.id===st.tid)||null;
+const curTask=()=>{const t=TASKS.find(t=>t.id===st.tid);return t?fill(t,st.probs[t.id]):null};
 const pose=()=>{const t=curTask();return t?t.pose:FREE};
 const key=()=>st.tid||'free';
 const prog=()=>st.progs[key()]||(st.progs[key()]=[]);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function getWorks(){try{return JSON.parse(localStorage.getItem(KW))||[]}catch(e){return[]}}
 function setWorks(w){try{localStorage.setItem(KW,JSON.stringify(w));return true}catch(e){return false}}
+// 今のお題の問題を用意する。問題は st.probs に残し、クリアしたら ok を付ける（st.probs の中は範囲を確かめてから使う）
+function renew(t){const old=st.probs[t.id];st.probs[t.id]=generate(t,isProblem(t,old)?old:null);st.progs[t.id]=[];drew=false}
+function ready(reopen){const t=TASKS.find(t=>t.id===st.tid);if(!t||!t.make)return;
+  const p=st.probs[t.id];
+  // 問題を毎回変える前の版で並べたブロックは、元の固定の問題のもの
+  if(p===undefined&&st.progs[t.id]?.length)st.probs[t.id]={...t.base};
+  else if(!isProblem(t,p)||(reopen&&p.ok))renew(t)}
 // 説明の文が長くてプログラム欄が縮んだときは、選んだ行を見せ直す
 function say(h){const p=$('#prog'),h0=p.clientHeight;$('#say').innerHTML=h;if(p.clientHeight<h0)showRow(p.querySelector('.sel'))}
 
@@ -468,7 +510,9 @@ function parseSync(code){const m=SYNC_CODE.exec((code||'').trim());return m&&{ur
 function readSync(){try{return parseSync(localStorage.getItem(KC))}catch(e){return null}}
 function readOutbox(){try{const v=JSON.parse(localStorage.getItem(KO));return Array.isArray(v)?v.filter(r=>r&&typeof r.id==='string'):[]}catch(e){return[]}}
 function writeOutbox(l){localStorage.setItem(KO,JSON.stringify(l));const el=$('#recN');if(el)el.textContent=l.length}
-function addLog(rec){try{writeOutbox([...readOutbox(),{v:1,t:nowText(),...rec,id:randomId(),device:deviceId()}].slice(-OUTBOX_MAX))}catch(e){}
+// 記録に入れる、お題の番号・回数・出ていた問題
+const about=t=>({q:t?t.no:0,try:tries,...(t&&t.prob?{m:progText(t.ans)}:{})});
+function addLog(rec){try{writeOutbox([...readOutbox(),{v:2,t:nowText(),...rec,id:randomId(),device:deviceId()}].slice(-OUTBOX_MAX))}catch(e){}
   sendLog()}
 // 古い順に SEND_MAX 件を送り、受け口が受け取った分を消す。1件でも消せたら true
 async function sendBatch(){const sync=readSync();if(!sync)return false;
@@ -499,7 +543,8 @@ function setRunning(on){running=on;$('#bGo').disabled=on;$('#bStop').disabled=!o
 async function go(){if(running)return;const list=prog(),task=curTask(),tid0=st.tid;
   if(!list.length){say('まず したの ブロックを タップして ならべよう。');sfx.oops();return}
   if(!valid(list)){say('くりかえすの かたちが へんだよ。');return}
-  const rec={k:'run',q:task?task.no:0,n:list.length,try:++tries,p:progText(list)},log=r=>addLog({...rec,r});
+  tries++;
+  const rec={k:'run',...about(task),n:list.length,p:progText(list)},log=r=>addLog({...rec,r});
   setRunning(true);stopReq=false;animOk=false;wipe(px);drew=false;sfx.go();
   const p=pose(),S=newState(p);spr.x=p.x;spr.y=p.y;spr.h=p.h;spr.S=S;drawSprite();
   say('インくんが かいているよ…');
@@ -539,11 +584,13 @@ function confetti(){const fx=$('#fx');const cols=['#e5383b','#ffcc2e','#2f74d0',
   for(let k=0;k<60;k++)h+=`<i style="--l:${Math.random()*100}%;--c:${cols[k%6]};--d:${1.6+Math.random()*1.4}s;--w:${Math.random()*.6}s;--dx:${(Math.random()-.5)*160}px;--r:${Math.random()*900}deg"></i>`;
   fx.innerHTML=h;setTimeout(()=>fx.innerHTML='',3600)}
 function win(task,live){const first=!done.has(task.id);done.add(task.id);try{localStorage.setItem(KD,JSON.stringify([...done]))}catch(e){}
+  if(task.prob){task.prob.ok=true;save()}
   sfx.win();confetti();renderTask();const nx=TASKS[task.no]||null;
   say('<b>できた！</b> '+esc(task.n)+' クリア！');
   setTimeout(()=>{if(live&&!running&&stopReq)return;
-    modal(`<h3>できた！</h3><p>おだい ${task.no}「${esc(task.n)}」クリア！${first?'':'（また できたね）'}</p><div class="btns">${nx?`<button class="main" data-a="next">つぎの おだいへ</button>`:`<button class="main" data-a="free">ぜんぶ クリア！ じゆうに つくる</button>`}<button data-a="close">${live?'アニメを みつづける':'このまま あそぶ'}</button></div>`,a=>{
-      if(a==='next'){stopReq=true;setTask(nx.id)}else if(a==='free'){stopReq=true;setTask(null)}})},live?400:900)}
+    if(task.prob&&(st.tid!==task.id||st.probs[task.id]!==task.prob))return; // 画面が出る前に、ほかの問題へ移った
+    modal(`<h3>できた！</h3><p>おだい ${task.no}「${esc(task.n)}」クリア！${first?'':'（また できたね）'}</p><div class="btns">${nx?`<button class="main" data-a="next">つぎの おだいへ</button>`:`<button class="main" data-a="free">ぜんぶ クリア！ じゆうに つくる</button>`}${task.prob?'<button data-a="new">べつの もんだい</button>':''}<button data-a="close">${live?'アニメを みつづける':'このまま あそぶ'}</button></div>`,a=>{
+      if(a==='next'){stopReq=true;setTask(nx.id)}else if(a==='free'){stopReq=true;setTask(null)}else if(a==='new')newProblem()})},live?400:900)}
 
 // ---------- task card, modals ----------
 let hintOn=false;
@@ -551,9 +598,14 @@ function renderTask(){const t=curTask(),el=$('#task');
   if(!t){el.innerHTML=`<div class="tt"><span class="lv">じゆう</span><h2>じゆうに つくろう！</h2></div><p>すきな えや アニメを つくってね。「さくひん」の おてほんも ひらけるよ。</p><div class="tbtns"><button class="y" data-t="tasks">おだいを えらぶ</button></div>`;return}
   const lv=['','はじめて','もようづくり','アニメ'][t.lv];
   el.innerHTML=`<div class="tt"><span class="lv">レベル${t.lv} ${lv}</span><h2>おだい ${t.no}：${esc(t.n)}${done.has(t.id)?' ✓':''}</h2></div><p>${esc(t.tx)}</p>${hintOn?`<div class="hint">ヒント：${esc(t.hint)}</div>`:''}
-  <div class="tbtns"><button data-t="hint">${hintOn?'ヒントを とじる':'ヒント'}</button><button data-t="ans">こたえを みる</button>${t.no>1?'<button data-t="prev">まえの おだい</button>':''}${t.no<TASKS.length?'<button data-t="next">つぎの おだい</button>':''}<button class="y" data-t="free">じゆうに つくる</button></div>`}
-function setTask(id){st.tid=id;tries=0;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);drawGhost();resetSprite();
+  <div class="tbtns"><button data-t="hint">${hintOn?'ヒントを とじる':'ヒント'}</button><button data-t="ans">こたえを みる</button>${t.prob?'<button data-t="new">べつの もんだい</button>':''}${t.no>1?'<button data-t="prev">まえの おだい</button>':''}${t.no<TASKS.length?'<button data-t="next">つぎの おだい</button>':''}<button class="y" data-t="free">じゆうに つくる</button></div>`}
+function setTask(id){st.tid=id;ready(true);tries=0;sel=null;hintOn=false;save();renderTask();renderProg();wipe(px);drawGhost();resetSprite();
   sayStart('じゆうに つくろう！ まんなかから スタートするよ。')}
+// 「べつの もんだい」。クリア前で、並べたブロックがあるときだけ確かめる
+function newProblem(){const t=curTask();if(running||!t||!t.prob)return;
+  const change=()=>{addLog({k:'new',...about(t)});renew(t);setTask(t.id)};
+  if(t.prob.ok||!prog().length)return change();
+  modal('<h3>べつの もんだいに する？</h3><p>ならべた ブロックは きえるよ。</p><div class="btns"><button class="main" data-a="yes">べつの もんだい</button><button data-a="close">やめる</button></div>',a=>{if(a==='yes')change()})}
 // 始めの説明。お題13 は おてほんの線も丸も出ないので、べつの文にする
 function sayStart(free){const t=curTask();say(!t?free:t.id==='t13'?'じゆうに つくろう！ まんなかから スタートするよ。':'うすい せんが おてほんだよ。<b>きいろい まる</b>から スタート！')}
 let onModal=null;
@@ -601,11 +653,12 @@ $('#bTasks').addEventListener('click',taskList);
 $('#bWorks').addEventListener('click',worksModal);
 $('#task').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||running)return;const a=b.dataset.t,t=curTask();
   if(a==='tasks')taskList();
-  else if(a==='hint'){hintOn=!hintOn;if(hintOn)addLog({k:'hint',q:t.no,try:tries});renderTask()}
+  else if(a==='hint'){hintOn=!hintOn;if(hintOn)addLog({k:'hint',...about(t)});renderTask()}
+  else if(a==='new')newProblem();
   else if(a==='free')setTask(null);
   else if(a==='next')setTask(TASKS[t.no].id);
   else if(a==='prev')setTask(TASKS[t.no-2].id);
-  else if(a==='ans')modal('<h3>こたえを みる？</h3><p>いまの プログラムは こたえに かわるよ。</p><div class="btns"><button class="main" data-a="yes">みる</button><button data-a="close">やめる</button></div>',x=>{if(x==='yes'){addLog({k:'ans',q:t.no,try:tries});st.progs[t.id]=t.ans.map(b=>({...b}));sel=null;changed();go()}})});
+  else if(a==='ans')modal('<h3>こたえを みる？</h3><p>いまの プログラムは こたえに かわるよ。</p><div class="btns"><button class="main" data-a="yes">みる</button><button data-a="close">やめる</button></div>',x=>{if(x==='yes'){addLog({k:'ans',...about(t)});st.progs[t.id]=t.ans.map(b=>({...b}));sel=null;changed();go()}})});
 $('#bClearProg').addEventListener('click',()=>{if(!prog().length)return;modal('<h3>プログラムを ぜんぶ けす？</h3><div class="btns"><button class="main" data-a="yes">ぜんぶ けす</button><button data-a="close">やめる</button></div>',a=>{if(a==='yes'){st.progs[key()]=[];sel=null;changed();wipe(px);resetSprite()}})});
 $('#bSave').addEventListener('click',()=>{if(!drew){say('まだ えが ないよ。「じっこう」して かいてから ほぞんしよう。');return}
   const w=getWorks();const item={prog:prog().map(b=>({...b})),thumb:composite(200).toDataURL('image/jpeg',.8),t:Date.now()};w.unshift(item);if(w.length>30)w.length=30;
@@ -615,15 +668,18 @@ $('#bPhoto').addEventListener('click',()=>{if(!drew){say('まだ えが ない�
 
 // ---------- boot ----------
 function start(d){let s=d&&d.st?d.st:null;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
-  if(s&&typeof s==='object'&&s.progs){st={progs:s.progs||{},tid:s.tid===null||TASKS.some(t=>t.id===s.tid)?s.tid:'t1',speed:[0,1,2].includes(s.speed)?s.speed:1}}
+  if(s&&typeof s==='object'&&s.progs){st={progs:s.progs||{},tid:s.tid===null||TASKS.some(t=>t.id===s.tid)?s.tid:'t1',speed:[0,1,2].includes(s.speed)?s.speed:1,
+    // 項目ごと壊れていたら、どのお題も新しい問題にする（null は、範囲の外の問題と同じ扱い）
+    probs:s.probs===undefined?{}:s.probs&&typeof s.probs==='object'&&!Array.isArray(s.probs)?s.probs:Object.fromEntries(TASKS.map(t=>[t.id,null]))}}
   try{done=new Set(JSON.parse(localStorage.getItem(KD))||[])}catch(e){}
   try{sndOn=localStorage.getItem(KS)!=='0'}catch(e){}
+  ready(false);save();
   if(d&&Number.isInteger(d.sel))sel=d.sel<prog().length?d.sel:null;
   renderPal();renderSpd();renderSnd();renderTask();renderProg();drawGhost();resetSprite();
   sayStart('じゆうに つくろう！');sendLog()}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({st,sel}));
-window.__ink={TASKS,trace,checkShape,checkAnim,poseOf,valid,P,SAMPLES,get st(){return st},prog,go,setTask,addBlock,edit:(ds)=>onEdit({target:{closest:()=>({dataset:ds})}}),get sel(){return sel},set sel(v){sel=v}};
+window.__ink={TASKS,variants,generate,fill,curTask,trace,checkShape,checkAnim,poseOf,valid,P,SAMPLES,get st(){return st},prog,go,setTask,addBlock,edit:(ds)=>onEdit({target:{closest:()=>({dataset:ds})}}),get sel(){return sel},set sel(v){sel=v}};
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>
