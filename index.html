@@ -121,7 +121,7 @@ h1 small,.note,.pal h4{display:none}
 .tbtns{gap:6px}
 .tbtns button{padding:0 8px;font-size:14px;white-space:nowrap}
 .stage{grid-area:stage;min-height:0;container-type:size}
-.frame{width:40vh;width:min(100cqw,100cqh - 6px);padding:8px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.frame{width:max(316px,46vh);width:min(100cqw,100cqh - 6px);padding:8px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
 .run{grid-area:run;margin:0;gap:8px}
 .run button{min-height:52px;font-size:15px;padding:0 4px}
 .run .go{font-size:22px}
@@ -160,8 +160,10 @@ h1 small,.note,.pal h4{display:none}
 @media (orientation:landscape) and (min-width:1000px) and (min-height:600px) and (max-height:680px),(orientation:portrait) and (min-width:740px) and (min-height:880px) and (max-height:940px){.task:has(.hint) p{display:none}}
 @media (orientation:portrait) and (min-width:740px) and (min-height:880px){
 .game{grid-template-rows:auto minmax(0,1fr)}
-.draw{--s:min(46vw,37vh);--s:min(46vw,37dvh);grid-template:"stage task task" minmax(0,1fr) "stage run run" auto "say say sub" auto/var(--s) minmax(0,1fr) auto}
+.draw{--s:min(46vw,37vh);grid-template:"stage task task" minmax(0,1fr) "stage run run" auto "say say sub" auto/var(--s) minmax(0,1fr) auto}
+@supports (height:1dvh){.draw{--s:min(46vw,37dvh)}}
 .stage{height:calc(var(--s) + 6px)}
+.frame{width:var(--s);width:min(100cqw,100cqh - 6px)}
 .sub{flex-wrap:nowrap;align-items:center}
 .panel{grid-template:"head edit" auto "prog edit" minmax(0,1fr) "pal pal" auto/minmax(0,1fr) minmax(0,1.4fr)}
 .panel h3{grid-area:head}.prog{grid-area:prog}.edit{grid-area:edit}.pal{grid-area:pal}
