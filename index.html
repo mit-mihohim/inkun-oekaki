@@ -628,7 +628,7 @@ function worksModal(){const w=getWorks();let h='<h3>さくひん</h3>';
     else if(a==='del'){modal('<h3>けしても いい？</h3><p>この さくひんは もどせないよ。</p><div class="btns"><button class="main" data-a="yes">けす</button><button data-a="close">やめる</button></div>',a2=>{if(a2==='yes'){const ww=getWorks();ww.splice(k,1);setWorks(ww)}worksModal()})}})}
 // 記録を送る設定の画面。コードの中身は画面に出さない
 function recModal(msg=''){
-  modal(`<h3>きろく</h3><p>「じっこう」した けっかと ならべた ブロック、ヒントや こたえを みたことを、ゲームを よくするために あつめるよ。なまえや ばしょは あつめないよ。「せってい」を した タブレットからだけ おくるよ。</p>
+  modal(`<h3>きろく</h3><p>でた もんだい、ならべた ブロックと「じっこう」の けっか、ヒントや こたえを みたこと、「べつの もんだい」を おしたことを、ゲームを よくするために あつめるよ。なまえや ばしょは あつめないよ。「せってい」を した タブレットからだけ おくるよ。</p>
   <p>おくるのを まっている きろく：<b id="recN">${readOutbox().length}</b>けん<br>おくる せってい：<b>${readSync()?'せってい ずみ':'まだ'}</b></p>
   <div class="sync"><input id="recCode" type="password" autocomplete="off" aria-label="せってい コード" placeholder="せってい コード"><button data-a="save">ほぞん</button></div>
   <p class="msg" role="status">${msg}</p><div class="btns"><button data-a="close">とじる</button></div>`,a=>{if(a==='save')saveSync(code.value)});
