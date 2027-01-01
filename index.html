@@ -34,9 +34,9 @@ h1 small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px
 .tbtns{display:flex;flex-wrap:wrap;gap:8px}
 .tbtns button{height:44px;padding:0 14px;border-radius:12px;background:#2c3d7d;font-weight:800;font-size:15px}
 .tbtns .y{background:var(--yel);color:#2a2a2a}
-.frame{background:#ffcc2e;padding:12px;border-radius:20px;box-shadow:0 10px 0 rgba(0,0,0,.25);position:relative}
-.paper{position:relative;aspect-ratio:1;width:100%;max-width:min(100%,46vh);margin:0 auto;border-radius:10px;overflow:hidden;background:#fff radial-gradient(circle,#d9dde8 1.2px,transparent 1.4px) 0 0/10% 10%}
-@media (orientation:landscape) and (min-width:820px){.paper{max-width:min(100%,62vh)}}
+.frame{width:min(100%,46vh + 24px);margin:0 auto;background:#ffcc2e;padding:12px;border-radius:20px;box-shadow:0 10px 0 rgba(0,0,0,.25);position:relative}
+.paper{position:relative;aspect-ratio:1;width:100%;border-radius:10px;overflow:hidden;background:#fff radial-gradient(circle,#d9dde8 1.2px,transparent 1.4px) 0 0/10% 10%}
+@media (orientation:landscape) and (min-width:820px){.frame{width:min(100%,62vh + 24px)}}
 .paper canvas{position:absolute;inset:0;width:100%;height:100%}
 .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6;border-radius:20px}
 .fx i{position:absolute;top:-8%;width:3%;height:5%;border-radius:2px;left:var(--l);background:var(--c);animation:fall var(--d) cubic-bezier(.3,.6,.6,1) var(--w) forwards;opacity:0}
@@ -63,6 +63,7 @@ h1 small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px
 .row.now{outline:4px solid var(--red);outline-offset:1px}
 .ins{height:6px;border-radius:3px;background:var(--yel);margin:0 4px}
 .edit{background:#fff;border-radius:14px;border:3px solid var(--yel);padding:10px;display:grid;gap:8px}
+.edit[hidden]{display:none}
 .edit .nm{font-weight:800;font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-width:48px;height:44px;padding:0 10px;border-radius:12px;background:#efe9da;font-weight:800;font-size:16px;color:#333}
@@ -102,6 +103,64 @@ h1 small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px
 .work button{height:42px;border-radius:10px;background:#2f74d0;color:#fff;font-weight:800;font-size:15px}
 .work button.x{background:#e2dccb;color:#a11;padding:0 10px}
 .photo img{width:100%;border-radius:12px;border:3px solid #eee;display:block;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+/* iPad などの広い画面: ページをスクロールさせず、1画面に収める */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px),(orientation:portrait) and (min-width:740px) and (min-height:880px){
+.wrap{height:100vh;height:100dvh;padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px}
+header{margin:0;flex-wrap:nowrap}
+h1{font-size:clamp(20px,3vw,32px);white-space:nowrap}
+h1 small,.note,.pal h4,.edit .nm{display:none}
+.hdr{flex-wrap:nowrap}
+.pill{height:44px;padding:0 12px;font-size:15px;white-space:nowrap}
+.game{flex:1;min-height:0;gap:10px;align-items:stretch}
+.draw{display:grid;gap:8px;min-height:0}
+.draw,.panel{word-break:keep-all;overflow-wrap:anywhere}
+.task{grid-area:task;margin:0;padding:8px 10px;gap:6px;align-content:start}
+.task h2{font-size:19px}
+.task p,.task .hint{font-size:15px;line-height:1.4}
+.task .hint{padding:3px 8px;font-size:14px;line-height:1.35}
+.task:has(.hint) p{display:none}
+.tbtns{gap:6px}
+.tbtns button{padding:0 8px;font-size:14px;white-space:nowrap}
+.stage{grid-area:stage;min-height:0;container-type:size}
+.frame{width:40vh;width:min(100cqw,100cqh - 6px);padding:8px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.run{grid-area:run;margin:0;gap:8px}
+.run button{min-height:52px;font-size:15px;padding:0 4px}
+.run .go{font-size:22px}
+.sub{grid-area:sub;margin:0;gap:8px}
+.sub button{height:44px;padding:0 10px;font-size:14px;white-space:nowrap}
+.say{grid-area:say;margin:0;min-height:58px;padding:6px 12px;font-size:16px;line-height:1.4}
+.panel{min-height:0;padding:10px 12px;gap:8px;grid-template-columns:minmax(0,1fr)}
+.panel h3{flex-wrap:nowrap}
+.panel h3 button{height:44px}
+.prog{max-height:none;min-height:0;align-content:start}
+.edit{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-content:start}
+.edit[hidden]{display:none}
+.chips,.emv{display:contents}
+.emv button{padding:0 10px}
+.pal{display:grid;gap:8px}
+.pal .g{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}
+.pb{min-height:46px;font-size:15px;line-height:1.15;padding:3px 4px;gap:3px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.pb svg{width:20px;height:20px}
+}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
+.game{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr)}
+.wrap{padding:6px 16px 8px}
+.draw{gap:6px}
+.task{padding:6px 10px;gap:4px}
+.draw{grid-template:"task task" auto "stage run" minmax(0,1fr) "stage sub" auto "say say" auto/minmax(0,1fr) 150px}
+.run,.sub{grid-template-columns:1fr;align-content:end}
+.sub{display:grid}
+.panel{grid-template-rows:auto minmax(0,1fr) auto auto}
+.edit{grid-row:3}.pal{grid-row:4}
+}
+@media (orientation:portrait) and (min-width:740px) and (min-height:880px){
+.game{grid-template-rows:auto minmax(0,1fr)}
+.draw{--s:min(46vw,37vh);--s:min(46vw,37dvh);grid-template:"stage task task" minmax(0,1fr) "stage run run" auto "say say sub" auto/var(--s) minmax(0,1fr) auto}
+.stage{height:calc(var(--s) + 6px)}
+.sub{flex-wrap:nowrap;align-items:center}
+.panel{grid-template:"head edit" auto "prog edit" minmax(0,1fr) "pal pal" auto/minmax(0,1fr) minmax(0,1.1fr)}
+.panel h3{grid-area:head}.prog{grid-area:prog}.edit{grid-area:edit}.pal{grid-area:pal}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -116,16 +175,16 @@ h1 small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px
     </div>
   </header>
   <div class="game">
-    <section>
+    <section class="draw">
       <div class="task" id="task"></div>
-      <div class="frame">
+      <div class="stage"><div class="frame">
         <div class="paper" id="paper">
           <canvas id="cG" width="800" height="800"></canvas>
           <canvas id="cP" width="800" height="800"></canvas>
           <canvas id="cS" width="800" height="800"></canvas>
         </div>
         <div class="fx" id="fx"></div>
-      </div>
+      </div></div>
       <div class="run">
         <button class="go" id="bGo">じっこう！</button>
         <button class="stop" id="bStop" disabled>とめる</button>
@@ -287,7 +346,7 @@ function drawSprite(){wipe(sx);const S=spr.S,col=S?colOf(S):'#2b2b2b',pen=S?S.pe
 function drawGhost(){wipe(gx);const t=curTask();if(!t)return;
   const ops=trace(t.ans,t.pose,4000,t.ty==='anim');if(t.id==='t13')return;
   gx.save();gx.globalAlpha=.28;ops.forEach(o=>{if(o.k==='line')line(gx,o.x1,o.y1,o.x2,o.y2,'#6a7aa8',Math.max(8,o.w+4));if(o.k==='stamp')stamp(gx,o.kind,o.x,o.y,o.s,'#6a7aa8')});gx.restore();
-  gx.save();gx.fillStyle='#ffcc2e';gx.beginPath();gx.arc(t.pose.x,t.pose.y,7,0,7);gx.fill();gx.restore()}
+  gx.save();gx.fillStyle='#ffcc2e';gx.beginPath();gx.arc(t.pose.x,t.pose.y,24,0,7);gx.fill();gx.restore()}
 function resetSprite(){const p=pose();spr.x=p.x;spr.y=p.y;spr.h=p.h;spr.S=null;drawSprite()}
 
 // ---------- sound ----------
@@ -326,7 +385,10 @@ function renderProg(){const list=prog(),d=depths(list),el=$('#prog');
   if(!list.length){el.innerHTML='<div class="empty">したの ブロックを タップすると、ここに ならぶよ</div>';renderEdit();return}
   let h='';list.forEach((b,i)=>{h+=`<button class="row ${B[b.t].c}${sel===i?' sel':''}" data-i="${i}" style="--d:${d[i]}">${label(b)}</button>`;if(sel===i)h+='<div class="ins"></div>'});
   if(sel===null)h+='<div class="ins"></div>';
-  el.innerHTML=h;const s=el.querySelector('.sel')||el.lastElementChild;s&&s.scrollIntoView({block:'nearest'});renderEdit()}
+  el.innerHTML=h;renderEdit();showRow(el.querySelector('.sel')||el.lastElementChild)}
+// プログラム欄の中だけを動かして行を見せる（scrollIntoView はページごと動かすため使わない）
+function showRow(r){if(!r)return;const el=$('#prog'),a=el.getBoundingClientRect(),b=r.getBoundingClientRect(),m=8;
+  if(b.top<a.top+m)el.scrollTop+=b.top-a.top-m;else if(b.bottom>a.bottom-m)el.scrollTop+=b.bottom-a.bottom+m}
 function chipRow(vals,cur,attr,fm=x=>x){return`<div class="chips">${vals.map(v=>`<button data-${attr}="${v}" class="${v===cur?'on':''}">${fm(v)}</button>`).join('')}</div>`}
 function stampIcon(k){return`<svg viewBox="-12 -12 24 24" data-k="${k}"></svg>`}
 function renderEdit(){const el=$('#edit'),list=prog(),b=sel!==null?list[sel]:null;if(!b||running){el.hidden=true;return}
@@ -366,8 +428,8 @@ function onEdit(e){const btn=e.target.closest('button');if(!btn||running)return;
 // ---------- running ----------
 const frame=()=>new Promise(r=>requestAnimationFrame(r));
 const sleep=ms=>new Promise(r=>{const t0=performance.now();(function f(){if(stopReq||performance.now()-t0>=ms)r();else requestAnimationFrame(f)})()});
-function hl(i){const el=$('#prog');el.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));if(i==null)return;const r=el.querySelector(`[data-i="${i}"]`);if(r){r.classList.add('now');r.scrollIntoView({block:'nearest'})}}
-function setRunning(on){running=on;$('#bGo').disabled=on;$('#bStop').disabled=!on;document.querySelectorAll('.pb,#bClearProg,#bTasks,#bWorks,.tbtns button,#bSave,#bPhoto').forEach(b=>b.disabled=on);renderEdit()}
+function hl(i){const el=$('#prog');el.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));if(i==null)return;const r=el.querySelector(`[data-i="${i}"]`);if(r){r.classList.add('now');showRow(r)}}
+function setRunning(on){running=on;$('#bGo').disabled=on;$('#bStop').disabled=!on;document.querySelectorAll('.pb,#bClearProg,#bTasks,#bWorks,.tbtns button,#bSave,#bPhoto').forEach(b=>b.disabled=on);renderEdit();if(!on)showRow($('#prog').querySelector('.sel'))}
 async function go(){if(running)return;const list=prog(),task=curTask(),tid0=st.tid;
   if(!list.length){say('まず したの ブロックを タップして ならべよう。');sfx.oops();return}
   if(!valid(list)){say('くりかえすの かたちが へんだよ。');return}
