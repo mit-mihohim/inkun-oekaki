@@ -131,7 +131,8 @@ h1 small,.note,.pal h4{display:none}
 .panel{min-height:0;padding:10px 12px;gap:8px;grid-template-columns:minmax(0,1fr)}
 .panel h3{flex-wrap:nowrap}
 .panel h3 button{height:44px}
-.prog{max-height:none;min-height:0;align-content:start}
+.prog{max-height:none;min-height:0;align-content:start;grid-auto-rows:max-content}
+.row{line-height:1.3}.row b{flex:none}
 .edit{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-content:start}
 .edit[hidden]{display:none}
 .edit .nm{font-size:15px;line-height:1.3;align-self:center}
@@ -369,7 +370,8 @@ const prog=()=>st.progs[key()]||(st.progs[key()]=[]);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function getWorks(){try{return JSON.parse(localStorage.getItem(KW))||[]}catch(e){return[]}}
 function setWorks(w){try{localStorage.setItem(KW,JSON.stringify(w));return true}catch(e){return false}}
-function say(h){$('#say').innerHTML=h}
+// 説明の文が長くてプログラム欄が縮んだときは、選んだ行を見せ直す
+function say(h){const p=$('#prog'),h0=p.clientHeight;$('#say').innerHTML=h;if(p.clientHeight<h0)showRow(p.querySelector('.sel'))}
 
 // ---------- program editing ----------
 function depths(list){let d=0;return list.map(b=>{if(b.t==='end')d=Math.max(0,d-1);const r=d;if(b.t==='rep'||b.t==='ever')d++;return r})}
