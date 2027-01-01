@@ -65,7 +65,13 @@ function openGame({ sync, fetch, storage = {} } = {}) {
       return el.handlers.click({ target: { id: '', closest: s => (s === `[data-${name}]` ? button : null) } });
     },
     press: id => $(id).handlers.click({}),
-    put(task, prog) { I.setTask(task); I.st.progs[task || 'free'] = prog; },
+    /** お題を開き、問題を元の固定のものにして、ブロックを並べる */
+    put(task, prog) { game.fix(task); I.st.progs[task || 'free'] = prog; },
+    fix(task) {
+      I.setTask(task);
+      const t = I.TASKS.find(x => x.id === task);
+      if (t && t.base) I.st.probs[task] = { ...t.base };
+    },
     async run(task, prog) { game.put(task, prog); await I.go(); },
     enterCode(code) {
       game.press('#bWorks');

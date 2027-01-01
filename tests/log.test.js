@@ -10,10 +10,14 @@ const sides = Array.from({ length: 4 }, () => [['fwd', 100], ['rt', 90]]).flat()
 // 項目の過不足と、毎回変わる項目の形を確かめ、残りを返す
 function body({ t, id, device, v, ...rest }) {
   assert.match(t, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
-  assert.match(id, UUID); assert.match(device, UUID); assert.equal(v, 1);
+  assert.match(id, UUID); assert.match(device, UUID); assert.equal(v, 2);
   return rest;
 }
 const only = g => { assert.equal(g.outbox().length, 1, '1行だけ'); return body(g.outbox()[0]); };
+
+// 元の固定の問題の、答えの書き方（記録の m）
+const M = { t1: 'F100', t4: '[4 F100 R90 ]' };
+const shown = task => (M[task] ? { m: M[task] } : {});
 
 const shapes = {
   clear: ['t4', square, '[4 F100 R90 ]'],
@@ -27,7 +31,7 @@ const shapes = {
 for (const [r, [task, src, p]] of Object.entries(shapes)) test(`結果 ${r} を1行で残す`, async () => {
   const g = openGame();
   await g.run(task, g.I.P(src));
-  assert.deepEqual(only(g), { k: 'run', q: task ? +task.slice(1) : 0, n: p.split(' ').length, try: 1, p, r });
+  assert.deepEqual(only(g), { k: 'run', q: task ? +task.slice(1) : 0, ...shown(task), n: p.split(' ').length, try: 1, p, r });
 });
 
 for (const [task, q, r] of [['t4', 4, 'stop'], [null, 0, 'stop'], ['t13', 13, 'noanim']]) test(`途中で「とめる」と ${r}（お題 ${q}）`, async () => {
@@ -37,7 +41,7 @@ for (const [task, q, r] of [['t4', 4, 'stop'], [null, 0, 'stop'], ['t13', 13, 'n
   await g.sleep(20);
   g.press('#bStop');
   await going;
-  assert.deepEqual(only(g), { k: 'run', q, n: 2, try: 1, p: 'T3 F10', r });
+  assert.deepEqual(only(g), { k: 'run', q, ...shown(task), n: 2, try: 1, p: 'T3 F10', r });
 });
 
 test('アニメはクリアした時に1行書き、「とめる」を押しても足さない', async () => {
@@ -82,9 +86,9 @@ test('ブロック14種の書き方', async () => {
 
 test('ヒントは開いたときだけ、こたえは「みる」を選んだときだけ', async () => {
   const g = openGame();
-  g.I.setTask('t1');
+  g.fix('t1');
   g.click('#task', 't', 'hint');
-  assert.deepEqual(only(g), { k: 'hint', q: 1, try: 0 });
+  assert.deepEqual(only(g), { k: 'hint', q: 1, m: 'F100', try: 0 });
   g.click('#task', 't', 'hint');
   g.click('#task', 't', 'ans');
   g.click('#modal .box', 'a', 'close');
@@ -94,14 +98,43 @@ test('ヒントは開いたときだけ、こたえは「みる」を選んだ�
   g.click('#task', 't', 'ans');
   g.click('#modal .box', 'a', 'yes');
   await g.until(() => g.outbox().length === 4, 'こたえと、そのあとの じっこう');
-  assert.deepEqual(g.outbox().slice(2).map(body), [{ k: 'ans', q: 1, try: 1 }, { k: 'run', q: 1, n: 1, try: 2, p: 'F100', r: 'clear' }]);
+  assert.deepEqual(g.outbox().slice(2).map(body), [{ k: 'ans', q: 1, m: 'F100', try: 1 }, { k: 'run', q: 1, m: 'F100', n: 1, try: 2, p: 'F100', r: 'clear' }]);
+});
+
+test('「べつの もんだい」は、替える前の問題と回数を1行で残す。やめたときと、自動で新しくなったときは書かない', async () => {
+  const g = openGame();
+  await g.run('t4', g.I.P([['fwd', 50]]));
+  await g.I.go();
+  g.click('#task', 't', 'new');
+  g.click('#modal .box', 'a', 'close');
+  assert.equal(g.outbox().length, 2, 'やめたときは書かない');
+  g.click('#task', 't', 'new');
+  g.click('#modal .box', 'a', 'yes');
+  assert.deepEqual(body(g.outbox()[2]), { k: 'new', q: 4, m: M.t4, try: 2 });
+
+  await g.run('t4', g.I.P(square));
+  await g.until(() => g.$('#box').innerHTML.includes('data-a="new"'), 'クリアの画面が出る');
+  g.click('#modal .box', 'a', 'new');
+  assert.deepEqual(g.outbox().slice(3).map(r => [r.k, r.m, r.try]), [['run', M.t4, 1], ['new', M.t4, 1]]);
+
+  await g.run('t4', g.I.P(square));
+  g.I.setTask('t4');
+  assert.deepEqual(g.outbox().slice(5).map(r => r.k), ['run'], '自動で新しくなったときは書かない');
+});
+
+test('出ていた問題は、答えのブロックの書き方で残る', () => {
+  const g = openGame();
+  g.I.setTask('t10');
+  g.I.st.probs.t10 = { s: 3, a: 80, n: 8, d: 'lt' };
+  g.click('#task', 't', 'hint');
+  assert.equal(only(g).m, '[8 [3 F80 L120 ] L45 ]');
 });
 
 test('回数は、お題を選び直すか読み込み直すと 0 に戻る', async () => {
   const g = openGame(), bad = g.I.P([['fwd', 50]]);
   await g.run('t1', bad);
   await g.I.go();
-  g.I.setTask('t1');
+  g.I.setTask('t1'); // クリアしていないので、問題とブロックは残る
   await g.I.go();
   assert.deepEqual(g.outbox().map(r => r.try), [1, 2, 1]);
   const again = openGame({ storage: Object.fromEntries(g.store) });
@@ -142,7 +175,7 @@ test('前からある保存の形は変えず、ほかのゲームのキーに�
   const others = { 'judokun-outbox-v1': '[{"id":"x"}]', 'judokun-sync-v1': 'x', 'judokun-device-v1': 'y', 'judokun-log-v1': '[]' };
   const g = openGame({ storage: others });
   await g.run('t4', g.I.P(square));
-  assert.deepEqual(Object.keys(g.json('inkun-state-v1')), ['progs', 'tid', 'speed']);
+  assert.deepEqual(Object.keys(g.json('inkun-state-v1')), ['progs', 'tid', 'speed', 'probs']);
   assert.deepEqual(g.json('inkun-done-v1'), ['t4']);
   for (const [k, v] of Object.entries(others)) assert.equal(g.store.get(k), v);
   const known = ['inkun-state-v1', 'inkun-works-v1', 'inkun-done-v1', 'inkun-snd', ...Object.values(KEYS)];
